@@ -13,6 +13,8 @@ import {
 import { SWR_KEYS } from "@/lib/swr-keys";
 import { useAvailableTools } from "@/lib/tools/hooks";
 import { withChatAccess } from "@/lib/integrations/chat";
+import { usePermissionAuthority } from "@/lib/permissions/hooks";
+import { Permission } from "@/lib/types";
 import type {
   RequestedServer,
   AdminIntegration,
@@ -180,6 +182,21 @@ export function useConnectionTest(integrationId: number) {
   }
 
   return { running, run };
+}
+
+/** Whether the user can delete an integration that is private to them. A
+ * manager deletes through the admin route; a creator uses the member route,
+ * which needs create:integrations outright. */
+export function useCanDeleteIntegration(
+  integration: Pick<MemberIntegration, "private_to_you" | "access"> | undefined
+): boolean {
+  const { isGlobalHolder: canCreate } = usePermissionAuthority(
+    Permission.CREATE_INTEGRATIONS
+  );
+  return (
+    !!integration?.private_to_you &&
+    (integration.access.can_manage || canCreate)
+  );
 }
 
 export function useMemberIntegrations() {

@@ -99,7 +99,19 @@ def create_integration(
     user: User = Depends(_manager),
     db_session: Session = Depends(get_session),
 ) -> AdminIntegrationDetail:
-    integration = create_integration__no_commit(user, request, db_session)
+    return create_and_commit(request, user, db_session)
+
+
+def create_and_commit(
+    request: IntegrationCreate,
+    user: User,
+    db_session: Session,
+    *,
+    personal: bool = False,
+) -> AdminIntegrationDetail:
+    integration = create_integration__no_commit(
+        user, request, db_session, personal=personal
+    )
     if request.organization_fields:
         db_session.flush()
         save_connection_fields__no_commit(

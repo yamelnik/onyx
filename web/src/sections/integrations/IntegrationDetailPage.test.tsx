@@ -163,7 +163,7 @@ test("Overview holds who gets the integration, and Save stores it in one request
   expect(
     (await screen.findAllByRole("option")).map((option) => option.textContent)
   ).toEqual([
-    `Off${copy.access.off}`,
+    `Private${copy.access.off}`,
     `Available${copy.access.available}`,
     `Required${copy.access.required}`,
   ]);
@@ -329,7 +329,7 @@ test("a group-only Save keeps the access for everyone that another admin changed
   );
   expect(
     screen.getByRole("combobox", { name: "Access of Linear" })
-  ).toHaveValue("Off");
+  ).toHaveValue("Private");
 
   await u.click(
     screen.getByRole("combobox", {
@@ -848,7 +848,7 @@ test("sends an edited endpoint line, or a reimported spec", async () => {
       config: OPENAPI_VIEW,
     }),
     [`PATCH ${URL_DETAIL}`]: makeDetail(),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       openapi_document: REIMPORTED,
     },
@@ -941,7 +941,7 @@ test.each([
         config: OPENAPI_VIEW,
       }),
       [`PATCH ${URL_DETAIL}`]: makeDetail(),
-      "POST /api/admin/integrations/openapi-import": {
+      "POST /api/integrations/openapi": {
         ...OPENAPI_VIEW,
         base_url: baseUrl,
         spec_url: foundAt,
@@ -982,7 +982,7 @@ test("a server URL with a port variable and no default stays editable", async ()
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       base_url: "https://api.example.com:{port}/v1",
     },
@@ -1015,7 +1015,7 @@ test("a refused REST upload blocks Save until a spec imports", async () => {
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": OPENAPI_VIEW,
+    "POST /api/integrations/openapi": OPENAPI_VIEW,
   });
   const big = new File(["x"], "openapi.json");
   Object.defineProperty(big, "size", { value: 5 * 1024 * 1024 + 1 });
@@ -1091,7 +1091,7 @@ test("discarding a refused REST upload keeps a later URL import error", async ()
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": new Response(
+    "POST /api/integrations/openapi": new Response(
       JSON.stringify({ detail: "Could not fetch the spec" }),
       { status: 400 }
     ),
@@ -1189,7 +1189,7 @@ test("a failed spec import blocks Save until the import is discarded", async () 
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": new Response(
+    "POST /api/integrations/openapi": new Response(
       JSON.stringify({ detail: "Could not fetch the spec" }),
       { status: 400 }
     ),
@@ -1231,7 +1231,7 @@ test("keeps the Base URL when a spec imported from a URL has no single server", 
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       endpoints: ["GET /pets List pets"],
       base_url: "",
@@ -1404,7 +1404,7 @@ test("keeps the Base URL when an uploaded spec has a relative server", async () 
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       endpoints: ["GET /pets List pets"],
       base_url: "/",
@@ -1445,7 +1445,7 @@ test("a reimported spec with no endpoints keeps the current ones", async () => {
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       openapi_document: '{"openapi": "3.0.0", "paths": {}}',
       endpoints: [],
@@ -1488,7 +1488,7 @@ test("lists the operations that a reimported spec skipped", async () => {
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": {
+    "POST /api/integrations/openapi": {
       ...OPENAPI_VIEW,
       skipped: [skipped],
     },
@@ -1710,7 +1710,7 @@ test("a schema loaded from the endpoint clears a refused upload", async () => {
       oauth_client: null,
       config: GRAPHQL_CONFIG,
     }),
-    "POST /api/admin/integrations/graphql-introspect": {
+    "POST /api/integrations/graphql": {
       ...GRAPHQL_CONFIG,
       graphql_schema: loaded,
     },
@@ -1752,7 +1752,7 @@ test("a failed schema load blocks Save until the endpoint URL changes", async ()
       oauth_client: null,
       config: GRAPHQL_CONFIG,
     }),
-    "POST /api/admin/integrations/graphql-introspect": new Response(
+    "POST /api/integrations/graphql": new Response(
       JSON.stringify({ detail: "Could not load the schema" }),
       { status: 400 }
     ),
@@ -1822,7 +1822,7 @@ test.each<[IntegrationConfigView, () => string]>([
   }
   expect(
     fetchMock.mock.calls.some(([input]) =>
-      String(input).includes("openapi-import")
+      String(input).includes("/integrations/openapi")
     )
   ).toBe(false);
 });
@@ -1838,7 +1838,7 @@ test("blocks Save while a spec import runs", async () => {
       oauth_client: null,
       config: OPENAPI_VIEW,
     }),
-    "POST /api/admin/integrations/openapi-import": () =>
+    "POST /api/integrations/openapi": () =>
       new Promise<OpenApiConfigView>((resolve) => {
         finishImport = resolve;
       }),
@@ -2462,6 +2462,7 @@ const GOOGLE_ENTRY: CatalogIntegrationView = {
   setup_steps: [{ text: "Create an OAuth client.", url: null }],
   enable_command: null,
   can_set_up: false,
+  can_set_up_personally: false,
   products: [],
 };
 

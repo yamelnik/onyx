@@ -9993,6 +9993,7 @@
       "open": "فتح {name}",
       "loadFailed": "تعذّر تحميل التكاملات.",
       "add": {
+        "personal": "{share, select, yes {أنت فقط من يمكنه استخدامه. يمكنك مشاركته لاحقًا.} other {أنت فقط من يمكنه استخدامه.}}",
         "label": "إضافة",
         "created": "تمت إضافة {name}.",
         "createFailed": "تعذّرت إضافة التكامل.",
@@ -10377,6 +10378,8 @@
         "loadFailed": "تعذّر تحميل كتالوج Onyx.",
         "notFound": "لا يحتوي كتالوج Onyx على هذا الإدخال.",
         "cannotSetUp": "لا يمكنك إعداد تكاملات من كتالوج Onyx.",
+        "askAdmin": "يحتاج {name} إلى تطبيق OAuth يسجّله المسؤول. اطلب من المسؤول إعداده.",
+        "ownSignIn": "يفتح Onyx ‏{name} في علامة تبويب جديدة. تسجّل الدخول بحسابك الخاص في {name} وتوافق على الوصول.",
         "steps": {
           "title": "إنشاء تطبيق OAuth",
           "description": "نفّذ هذه الخطوات في وحدة تحكم المورّد، ثم أدخل العميل.",
@@ -17237,7 +17240,8 @@
       "member": "{state, select, not_available {غير متاح} not_connected {غير متصل} connected {متصل} other {غير معروف}}",
       "admin": "{state, select, needs_setup {يحتاج إلى إعداد} off {متوقف} available {متاح} required {مطلوب} other {غير معروف}}",
       "memberReason": "{reason, select, not_set_up {اطلب من المسؤول إعداد هذا.} no_access {اطلب الوصول من المسؤول.} organization_not_connected {اطلب من المسؤول إصلاح هذا.} sign_in_expired {انتهت صلاحية تسجيل دخولك.} sign_in_revoked {تم إلغاء تسجيل دخولك.} sign_in_settings_changed {تغيّرت إعدادات تسجيل الدخول.} needs_more_access {اتصل مرة أخرى لمنح وصول أكبر.} onyx_login_unavailable {يستخدم هذا التكامل تسجيل الدخول الموحّد الخاص بك. سجّل الخروج من Onyx ثم سجّل الدخول مرة أخرى باستخدام SSO لاستخدامه.} not_supported {لا يستطيع Onyx استخدام هذا الخادم.} product_off {أحد المنتجات التي يستخدمها هذا المكوّن الإضافي متوقف.} other {}}",
-      "adminReason": "{reason, select, not_set_up {أكمل الإعداد.} missing_client {أضف معرّف عميل OAuth وسرّه.} missing_header_template {أضف قالب الترويسة.} organization_not_connected {اربط حساب المؤسسة.} needs_own_client {يحتاج إلى تطبيق OAuth خاص بك.} tools_not_loaded {تُحمَّل الأدوات بعد أول تسجيل دخول.} other {}}"
+      "adminReason": "{reason, select, not_set_up {أكمل الإعداد.} missing_client {أضف معرّف عميل OAuth وسرّه.} missing_header_template {أضف قالب الترويسة.} organization_not_connected {اربط حساب المؤسسة.} needs_own_client {يحتاج إلى تطبيق OAuth خاص بك.} tools_not_loaded {تُحمَّل الأدوات بعد أول تسجيل دخول.} other {}}",
+      "everyone": "{state, select, off {خاص} available {متاح} required {مطلوب} other {غير معروف}}"
     }
   },
   "customize": {

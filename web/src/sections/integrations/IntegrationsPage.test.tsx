@@ -106,6 +106,7 @@ const NOTION_ENTRY: CatalogIntegrationView = {
   setup_steps: [],
   enable_command: null,
   can_set_up: true,
+  can_set_up_personally: true,
   products: [
     {
       key: "notion",
@@ -321,7 +322,7 @@ test("a setup opens the new integration on the tab that it needs", async () => {
     "/api/integrations/catalog": [NOTION_ENTRY],
     "POST /api/admin/integrations": makeDetail({ id: 9, setup_reason: null }),
   });
-  render(<CatalogSetupPage catalogKey="notion" />);
+  render(<CatalogSetupPage catalogKey="notion" from="admin" />);
   const submit = await screen.findByRole("button", {
     name: new RegExp(`^${catalogCopy.submit}$`),
   });
@@ -345,7 +346,7 @@ test("a setup sends the name that the admin enters, and needs a name", async () 
     "/api/integrations/catalog": [NOTION_ENTRY],
     "POST /api/admin/integrations": makeDetail({ id: 9, setup_reason: null }),
   });
-  render(<CatalogSetupPage catalogKey="notion" />);
+  render(<CatalogSetupPage catalogKey="notion" from="admin" />);
   const user = setupUser();
   const name = await screen.findByRole("textbox", {
     name: copy.add.name.title,
@@ -381,7 +382,7 @@ test("Enter in the name field sends the setup once, also when pressed again whil
     "/api/integrations/catalog": [NOTION_ENTRY],
     "POST /api/admin/integrations": () => new Promise<never>(() => {}),
   });
-  render(<CatalogSetupPage catalogKey="notion" />);
+  render(<CatalogSetupPage catalogKey="notion" from="admin" />);
   const user = setupUser();
   const name = await screen.findByRole("textbox", {
     name: copy.add.name.title,
@@ -592,7 +593,7 @@ test("on a phone the list shows only the name", async () => {
   }
 });
 
-test("an organization-wide action manager picks Off, Available or Required", async () => {
+test("an organization-wide action manager picks Private, Available or Required", async () => {
   const user = setupUser({ pointerEventsCheck: PointerEventsCheckLevel.Never });
   const fetchMock = mockList({
     "PUT /api/admin/integrations/1/availability": makeDetail(),
@@ -604,7 +605,7 @@ test("an organization-wide action manager picks Off, Available or Required", asy
   expect(
     screen.getAllByRole("option").map((option) => option.textContent)
   ).toEqual([
-    `Off${copy.access.off}`,
+    `Private${copy.access.off}`,
     `Available${copy.access.available}`,
     `Required${copy.access.required}`,
   ]);
@@ -616,7 +617,7 @@ test("an organization-wide action manager picks Off, Available or Required", asy
   );
 });
 
-test("an integration that is off shows Off and its access select saves only the access", async () => {
+test("an integration that is off shows Private and its access select saves only the access", async () => {
   const user = setupUser({ pointerEventsCheck: PointerEventsCheckLevel.Never });
   const fetchMock = mockList({
     "/api/admin/integrations": [{ ...linear, state: "off" }],
@@ -627,7 +628,7 @@ test("an integration that is off shows Off and its access select saves only the 
   const select = await screen.findByRole("button", {
     name: "Access of Linear",
   });
-  expect(select).toHaveTextContent("Off");
+  expect(select).toHaveTextContent("Private");
 
   await user.click(select);
   await user.click(screen.getByRole("option", { name: /^Available/ }));
