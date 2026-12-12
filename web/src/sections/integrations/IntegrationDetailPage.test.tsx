@@ -10,7 +10,9 @@ import {
 import IntegrationAccessSection from "@/sections/integrations/IntegrationAccessSection";
 import IntegrationDetailPage from "@/sections/integrations/IntegrationDetailPage";
 import messages from "@/i18n/messages/en.json";
+import { toast } from "@opal/layouts";
 import {
+  makeAction,
   makeDetail,
   mockFetch,
   requestBody,
@@ -659,9 +661,7 @@ test("saves the sign-in settings", async () => {
       name: detailCopy.configuration.alwaysAllow.title,
     })
   );
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toEqual({
@@ -725,14 +725,11 @@ test("renames the integration, and the header and the member list show the new n
   expect(field).toHaveValue("Linear");
   await u.clear(field);
   await u.type(field, "Linear Issues");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the name" }));
 
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toEqual({
       name: "Linear Issues",
-      users_can_save_always_allow: true,
     })
   );
   expect(await within(members).findByText("Linear Issues")).toBeInTheDocument();
@@ -756,9 +753,7 @@ test("an empty name blocks Save", async () => {
   await u.clear(
     await view.findByRole("textbox", { name: copy.add.name.title })
   );
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the name" }));
 
   expect(await view.findByText(copy.add.name.required)).toBeVisible();
   expect(
@@ -778,13 +773,12 @@ test("offers the Onyx login sign-in for an MCP server", async () => {
   const u = user();
   open("configuration");
   const view = await inPanel();
-  await u.click(await view.findByRole("combobox", { name: "Sign-in Method" }));
   expect(
-    await screen.findByRole("option", { name: "Onyx login" })
+    await view.findByRole("radio", { name: "Onyx login" })
   ).toBeInTheDocument();
 });
 
-test("offers Onyx login only when each user signs in", async () => {
+test("a saved Onyx login stays a choice until another method is picked", async () => {
   mockFetch({
     [URL_DETAIL]: makeDetail({
       kind: "api",
@@ -799,21 +793,21 @@ test("offers Onyx login only when each user signs in", async () => {
   const u = user();
   open("configuration");
   const view = await inPanel();
-  const method = await view.findByRole("combobox", {
-    name: copy.signIn.method.title,
-  });
-  expect(method).toHaveValue(copy.signIn.method.onyxLogin);
+  const onyxLogin = await view.findByRole("radio", { name: "Onyx login" });
+  expect(onyxLogin).toHaveAttribute("aria-checked", "true");
 
-  await u.click(view.getByRole("combobox", { name: copy.signIn.mode.title }));
+  // A saved Onyx login stays a choice; once the admin picks another method,
+  // only an organization-wide manager is offered it again.
+  await u.click(view.getByRole("radio", { name: "OAuth, each user signs in" }));
   await u.click(
-    await screen.findByRole("option", { name: copy.signIn.mode.shared })
+    view.getByRole("radio", { name: "OAuth, one account for the organization" })
   );
-
-  expect(method).toHaveValue(copy.signIn.method.oauth2);
-  await u.click(method);
   expect(
-    (await screen.findAllByRole("option")).map((option) => option.textContent)
-  ).not.toContain(copy.signIn.method.onyxLogin);
+    view.queryByRole("radio", { name: "Onyx login" })
+  ).not.toBeInTheDocument();
+  expect(
+    view.getByRole("radio", { name: "OAuth, one account for the organization" })
+  ).toHaveAttribute("aria-checked", "true");
 });
 
 test("sends a changed server URL with the configuration", async () => {
@@ -830,9 +824,7 @@ test("sends a changed server URL with the configuration", async () => {
   });
   await u.clear(url);
   await u.type(url, "https://mcp.linear.app/v2");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the connection" }));
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
       config: {
@@ -874,7 +866,7 @@ test("sends an edited endpoint line, or a reimported spec", async () => {
   expect(pathInput).toHaveValue("/reports");
   expect(nameInput).toHaveValue("List reports");
   const save = view.getByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
 
   await u.clear(nameInput);
@@ -1013,7 +1005,7 @@ test("a refused REST upload blocks Save until a spec imports", async () => {
   await u.upload(input, big);
   expect(await view.findByText(copy.add.api.tooLarge)).toBeInTheDocument();
   const save = view.getByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   expect(save).toBeDisabled();
 
@@ -1048,7 +1040,7 @@ test("a refused REST upload can be discarded to keep the current spec", async ()
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1084,7 +1076,7 @@ test("discarding a refused REST upload keeps a later URL import error", async ()
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1139,7 +1131,7 @@ test.each([
     open("configuration");
     const view = await inPanel();
     const save = await view.findByRole("button", {
-      name: detailCopy.configuration.save,
+      name: "Save the connection",
     });
     const input =
       activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1180,7 +1172,7 @@ test("a failed spec import blocks Save until the import is discarded", async () 
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const baseUrl = view.getByRole("textbox", {
     name: copy.add.rest.baseUrl.title,
@@ -1273,9 +1265,7 @@ test("sends the stored lines unchanged when only the Base URL changes", async ()
   });
   await u.clear(baseUrl);
   await u.type(baseUrl, "https://staging.example.com");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the connection" }));
 
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
@@ -1309,9 +1299,7 @@ test("refuses a Base URL that is not a URL", async () => {
   });
   await u.clear(baseUrl);
   await u.type(baseUrl, "reports.example.com");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the connection" }));
 
   expect(
     await view.findByText(copy.add.rest.baseUrl.required)
@@ -1337,9 +1325,7 @@ test("refuses blank endpoints", async () => {
   open("configuration");
   const view = await inPanel();
   await u.click(await view.findByRole("button", { name: "Remove endpoint 1" }));
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the connection" }));
 
   expect(
     await view.findByText(copy.add.rest.endpoints.required)
@@ -1370,9 +1356,7 @@ test("saves a stored app with no endpoints", async () => {
   });
   await u.clear(baseUrl);
   await u.type(baseUrl, "https://staging.example.com");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the connection" }));
 
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
@@ -1463,7 +1447,7 @@ test("a reimported spec with no endpoints keeps the current ones", async () => {
     view.getByRole("textbox", { name: "Name for endpoint 1" })
   ).toHaveValue("List reports");
   expect(
-    view.getByRole("button", { name: detailCopy.configuration.save })
+    view.getByRole("button", { name: "Save the connection" })
   ).toBeDisabled();
 });
 
@@ -1498,7 +1482,8 @@ test("lists the operations that a reimported spec skipped", async () => {
       name: `Expand ${copy.add.detected.skippedTitle}`,
     })
   );
-  expect(await view.findByText(skipped)).toBeInTheDocument();
+  expect(await view.findByText("/reports")).toBeVisible();
+  expect(view.getByText("the request body is not JSON")).toBeVisible();
 });
 
 const GRAPHQL_CONFIG: GraphQLConfig = {
@@ -1529,7 +1514,7 @@ test.each<[IntegrationConfigView, string]>([
     const u = user();
     open("configuration");
     const view = await inPanel();
-    await view.findByRole("button", { name: detailCopy.configuration.save });
+    await view.findByRole("button", { name: "Save the connection" });
     const input =
       activePanel().querySelector<HTMLInputElement>('input[type="file"]');
     if (!input) throw new Error("No file input");
@@ -1557,7 +1542,7 @@ test("blocks Save after a refused schema upload until the schema fits", async ()
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1591,7 +1576,7 @@ test("a refused schema upload can be discarded to keep the current schema", asyn
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1624,7 +1609,7 @@ test("a blank schema upload blocks Save until it is cleared", async () => {
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1659,7 +1644,7 @@ test("an unreadable schema upload blocks Save until it is removed", async () => 
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1710,7 +1695,7 @@ test("a schema loaded from the endpoint clears a refused upload", async () => {
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1750,7 +1735,7 @@ test("a failed schema load blocks Save until the endpoint URL changes", async ()
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const endpoint = view.getByRole("textbox", {
     name: copy.add.graphql.endpointUrl.title,
@@ -1796,7 +1781,7 @@ test.each<[IntegrationConfigView, () => string]>([
   const u = user();
   open("configuration");
   const view = await inPanel();
-  await view.findByRole("button", { name: detailCopy.configuration.save });
+  await view.findByRole("button", { name: "Save the connection" });
   const control =
     view.queryByRole("button", { name: target() }) ??
     view.getByRole("textbox", { name: target() });
@@ -1836,7 +1821,7 @@ test("blocks Save while a spec import runs", async () => {
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   await u.type(
     view.getByRole("textbox", { name: copy.add.rest.import.url }),
@@ -1877,7 +1862,7 @@ test("blocks Save while a schema file is read", async () => {
   open("configuration");
   const view = await inPanel();
   const save = await view.findByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   const input =
     activePanel().querySelector<HTMLInputElement>('input[type="file"]');
@@ -1935,6 +1920,88 @@ test("connects the organization account with an API key", async () => {
   );
 });
 
+test("a sign-in save keeps an unsaved organization key", async () => {
+  const shared = makeDetail({
+    auth_mode: "shared",
+    auth_method: "api_key",
+    oauth_client: null,
+    header_template: { Authorization: "Bearer {api_key}" },
+    credential_fields: [{ key: "api_key", label: "API key", secret: true }],
+    organization_status: {
+      state: "not_set_up",
+      reason: null,
+      uses_organization_connection: true,
+    },
+    setup_reason: "organization_not_connected",
+  });
+  const fetchMock = mockFetch({
+    [URL_DETAIL]: shared,
+    [`PATCH ${URL_DETAIL}`]: shared,
+    "/api/admin/integrations": [],
+  });
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  await u.type(await view.findByLabelText("API key"), "secret-1");
+  await u.click(
+    view.getByRole("switch", {
+      name: detailCopy.configuration.alwaysAllow.title,
+    })
+  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
+
+  await waitFor(() =>
+    expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toBeTruthy()
+  );
+  await waitFor(() =>
+    expect(view.getByLabelText("API key")).toHaveValue("secret-1")
+  );
+});
+
+test("a new header for the same key keeps the unsaved organization key", async () => {
+  const shared = makeDetail({
+    auth_mode: "shared",
+    auth_method: "api_key",
+    oauth_client: null,
+    header_template: { Authorization: "Bearer {api_key}" },
+    credential_fields: [{ key: "api_key", label: "API key", secret: true }],
+    organization_status: {
+      state: "not_set_up",
+      reason: null,
+      uses_organization_connection: true,
+    },
+    setup_reason: "organization_not_connected",
+  });
+  const fetchMock = mockFetch({
+    [URL_DETAIL]: shared,
+    [`PATCH ${URL_DETAIL}`]: {
+      ...shared,
+      header_template: { "X-Api-Key": "{api_key}" },
+    },
+    "/api/admin/integrations": [],
+  });
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  await u.type(await view.findByLabelText("API key"), "secret-1");
+  await u.click(view.getByRole("combobox", { name: copy.signIn.sendAsTitle }));
+  await u.click(await screen.findByRole("option", { name: "Custom header" }));
+  await u.type(
+    view.getByRole("textbox", { name: copy.signIn.header.name.title }),
+    "X-Api-Key"
+  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
+
+  await waitFor(() =>
+    expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
+      header_template: { "X-Api-Key": "{api_key}" },
+    })
+  );
+  await waitFor(() =>
+    expect(view.getByLabelText("API key")).toHaveValue("secret-1")
+  );
+});
+
 test("client credentials get a new organization token and cannot disconnect", async () => {
   const shared = makeDetail({
     auth_mode: "shared",
@@ -1969,14 +2036,9 @@ test("client credentials get a new organization token and cannot disconnect", as
   open("configuration");
   const view = await inPanel();
   expect(
-    await view.findByText(
-      detailCopy.configuration.signIn.clientCredentialsDescription
-    )
+    await view.findByText(copy.signIn.clientCredentials.description)
   ).toBeInTheDocument();
   expect(view.getByText("Connected")).toBeInTheDocument();
-  expect(
-    view.queryByText(detailCopy.configuration.signIn.description)
-  ).not.toBeInTheDocument();
   await u.click(
     await view.findByRole("button", {
       name: detailCopy.configuration.organization.newToken,
@@ -2077,9 +2139,7 @@ test("shows each header of the template and saves the headers shown", async () =
       name: copy.signIn.header.remove.replace("{name}", "X-Tenant"),
     })
   );
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toHaveProperty("header_template", {
     Authorization: "Bearer {api_key}",
@@ -2110,9 +2170,7 @@ test("shows a header name error on the row that needs it", async () => {
   const view = await inPanel();
   const nameLabel = copy.signIn.header.name.title;
   await u.clear(await view.findByLabelText(nameLabel));
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   const error = await view.findByText(copy.signIn.header.name.error);
   const second = view.getByLabelText(`${nameLabel} 2`);
@@ -2143,12 +2201,15 @@ test("clears a saved client secret from the draft", async () => {
   const secret = await view.findByLabelText(copy.signIn.oauth.clientSecret);
   await u.type(secret, "secret-2");
   const save = view.getByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the sign-in",
   });
   await u.click(save);
-  await waitFor(() => expect(secret).toHaveValue(""));
+  // The save replaces the sign-in card.
+  await waitFor(() =>
+    expect(view.getByLabelText(copy.signIn.oauth.clientSecret)).toHaveValue("")
+  );
 
-  await u.click(save);
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(2));
   expect(patchBodies(fetchMock)[1]).toEqual({
     users_can_save_always_allow: true,
@@ -2187,7 +2248,7 @@ test("keeps the saved spec as the server returns it", async () => {
   await u.clear(nameInput);
   await u.type(nameInput, "List all reports");
   const save = view.getByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the connection",
   });
   await u.click(save);
   await waitFor(() =>
@@ -2199,12 +2260,10 @@ test("keeps the saved spec as the server returns it", async () => {
     view.getByRole("textbox", { name: "Name for endpoint 1" })
   ).toHaveValue("List all reports");
 
-  // The stored spec, not the one sent, is the base of the next save.
+  // The stored spec, not the one sent, is the base of the next save, so
+  // the next save has nothing to send.
   await u.click(save);
-  await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(2));
-  expect(patchBodies(fetchMock)[1]).toEqual({
-    users_can_save_always_allow: true,
-  });
+  expect(patchBodies(fetchMock)).toHaveLength(1);
 });
 
 test("sends only Always allow when the sign-in did not change", async () => {
@@ -2230,9 +2289,7 @@ test("sends only Always allow when the sign-in did not change", async () => {
       name: detailCopy.configuration.alwaysAllow.title,
     })
   );
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toEqual({
       users_can_save_always_allow: false,
@@ -2260,9 +2317,7 @@ test("keeps the other headers and the OAuth options in a sign-in change", async 
     name: copy.signIn.oauth.scopes.title,
   });
   await u.type(scopes, " write");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
       oauth_client: {
@@ -2298,9 +2353,7 @@ test("keeps every saved header when the API key header changes", async () => {
   await u.clear(value);
   await u.click(value);
   await u.paste("Token {api_key}");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
   await waitFor(() =>
     expect(requestBody(fetchMock, "PATCH", URL_DETAIL)).toMatchObject({
       header_template: { "X-Org": "{org}", Authorization: "Token {api_key}" },
@@ -2366,6 +2419,7 @@ const GOOGLE_ENTRY: CatalogIntegrationView = {
   key: "google_workspace",
   name: "Google Workspace",
   description: "Gmail, Docs and more",
+  category: "productivity",
   needs_oauth_client: true,
   onyx_client_available: true,
   redirect_uri: "https://onyx.example.com/oauth/callback",
@@ -2447,15 +2501,13 @@ test("a catalog integration on Onyx's own client switches to the organization's 
   expect(
     view.queryByLabelText(copy.signIn.oauth.scopes.title)
   ).not.toBeInTheDocument();
-  await u.click(view.getByRole("combobox", { name: copy.signIn.mode.title }));
   expect(
-    screen.queryByRole("option", { name: copy.signIn.mode.none })
+    view.queryByRole("radio", { name: "No sign-in" })
   ).not.toBeInTheDocument();
-  await u.keyboard("{Escape}");
 
   await u.click(ownClient);
   const save = view.getByRole("button", {
-    name: detailCopy.configuration.save,
+    name: "Save the sign-in",
   });
   await u.click(save);
   expect(
@@ -2557,9 +2609,7 @@ test("a catalog integration that goes back to Onyx's own client turns off the pr
   expect(ownClient).toBeChecked();
 
   await u.click(ownClient);
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2594,9 +2644,7 @@ test("a catalog integration on its own client replaces the secret and keeps the 
   ).not.toBeInTheDocument();
   expect(view.getByText(catalogCopy.steps.redirectUri)).toBeInTheDocument();
   await u.type(view.getByLabelText(catalogCopy.client.secret), "secret-2");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2629,9 +2677,7 @@ test("a catalog integration saved on Onyx's own client takes the organization's 
   ).not.toBeInTheDocument();
   await u.type(clientId, "own-id");
   await u.type(view.getByLabelText(catalogCopy.client.secret), "own-secret");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2670,9 +2716,7 @@ test("an unrelated save keeps the manual OAuth client of a server that matches t
       name: detailCopy.configuration.alwaysAllow.title,
     })
   );
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2721,9 +2765,7 @@ test("a manual OAuth client on a server that matches the catalog keeps the sign-
   ).toBeInTheDocument();
   await u.clear(clientId);
   await u.type(clientId, "client-2");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2759,9 +2801,7 @@ test("a client change keeps the saved transport of a catalog integration", async
   );
   await u.type(view.getByLabelText(copy.catalog.client.id), "own-id");
   await u.type(view.getByLabelText(copy.catalog.client.secret), "own-secret");
-  await u.click(
-    view.getByRole("button", { name: detailCopy.configuration.save })
-  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
 
   await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(1));
   expect(patchBodies(fetchMock)[0]).toMatchObject({
@@ -2773,6 +2813,45 @@ test("a client change keeps the saved transport of a catalog integration", async
     },
   });
 });
+test("a card save keeps the drafts of the other cards", async () => {
+  const fetchMock = mockFetch({
+    [URL_DETAIL]: makeDetail(),
+    [`PATCH ${URL_DETAIL}`]: makeDetail({ name: "Linear Issues" }),
+    [URL_ACTIONS]: NO_ACTIONS,
+    "/api/admin/integrations": [],
+  });
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  const url = await view.findByRole("textbox", {
+    name: detailCopy.configuration.connection.serverUrl,
+  });
+  await u.clear(url);
+  await u.type(url, "https://mcp.linear.app/v2");
+  await u.type(
+    view.getByRole("textbox", { name: copy.signIn.oauth.scopes.title }),
+    " write"
+  );
+  const name = view.getByRole("textbox", { name: copy.add.name.title });
+  await u.clear(name);
+  await u.type(name, "Linear Issues");
+  await u.click(view.getByRole("button", { name: "Save the name" }));
+
+  await waitFor(() =>
+    expect(patchBodies(fetchMock)).toEqual([{ name: "Linear Issues" }])
+  );
+  await waitFor(() =>
+    expect(
+      view.getByRole("textbox", {
+        name: detailCopy.configuration.connection.serverUrl,
+      })
+    ).toHaveValue("https://mcp.linear.app/v2")
+  );
+  expect(
+    view.getByRole("textbox", { name: copy.signIn.oauth.scopes.title })
+  ).toHaveValue("read write");
+});
+
 test("keeps a configuration draft across a tab switch", async () => {
   mockFetch({ [URL_DETAIL]: makeDetail(), [URL_ACTIONS]: NO_ACTIONS });
   const u = user();
@@ -2865,4 +2944,186 @@ test("hides description editing on Overview when read-only", async () => {
   expect(
     view.queryByRole("button", { name: detailCopyCommon.addDescription })
   ).not.toBeInTheDocument();
+});
+
+test("a sign-in that another admin saved replaces a sign-in draft with no change", async () => {
+  const noSignIn = makeDetail({
+    auth_mode: "none",
+    auth_method: null,
+    oauth_client: null,
+  });
+  let reads = 0;
+  const fetchMock = mockFetch({
+    // Another admin turns off the sign-in after the first read.
+    [URL_DETAIL]: () => (++reads === 1 ? makeDetail() : noSignIn),
+    [`PATCH ${URL_DETAIL}`]: () => noSignIn,
+    [URL_ACTIONS]: NO_ACTIONS,
+    "/api/admin/integrations": [],
+  });
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  const name = await view.findByRole("textbox", { name: copy.add.name.title });
+  await u.clear(name);
+  await u.type(name, "Linear Issues");
+  await u.click(view.getByRole("button", { name: "Save the name" }));
+  await waitFor(() =>
+    expect(view.getByRole("radio", { name: "No sign-in" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+  );
+  await u.click(
+    view.getByRole("switch", {
+      name: detailCopy.configuration.alwaysAllow.title,
+    })
+  );
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
+
+  await waitFor(() => expect(patchBodies(fetchMock)).toHaveLength(2));
+  expect(patchBodies(fetchMock)[1]).toEqual({
+    users_can_save_always_allow: false,
+  });
+});
+
+test("a sign-in save resets the Send As choice to the saved headers", async () => {
+  const shared = makeDetail({
+    kind: "api",
+    shape: "openapi",
+    auth_mode: "shared",
+    auth_method: "api_key",
+    oauth_client: null,
+    config: OPENAPI_VIEW,
+    header_template: { Authorization: "Bearer {api_key}" },
+  });
+  mockFetch({
+    [URL_DETAIL]: shared,
+    [`PATCH ${URL_DETAIL}`]: {
+      ...shared,
+      auth_mode: "none",
+      auth_method: null,
+      header_template: null,
+    },
+    [URL_ACTIONS]: NO_ACTIONS,
+    "/api/admin/integrations": [],
+  });
+  const u = user();
+  open("configuration");
+  const view = await inPanel();
+  await u.click(
+    await view.findByRole("combobox", { name: copy.signIn.sendAsTitle })
+  );
+  await u.click(
+    await screen.findByRole("option", { name: "Authorization (no prefix)" })
+  );
+  await u.click(view.getByRole("radio", { name: "No sign-in" }));
+  await u.click(view.getByRole("button", { name: "Save the sign-in" }));
+  await waitFor(() =>
+    expect(view.getByRole("radio", { name: "No sign-in" })).toHaveAttribute(
+      "aria-checked",
+      "true"
+    )
+  );
+  await waitFor(() =>
+    expect(view.getByRole("button", { name: "Save the sign-in" })).toBeEnabled()
+  );
+  await u.click(
+    within(
+      view.getByRole("radiogroup", { name: copy.signIn.method.title })
+    ).getByRole("radio", { name: "API key, one key for everyone" })
+  );
+
+  expect(
+    view.getByRole("combobox", { name: copy.signIn.sendAsTitle })
+  ).toHaveValue("Authorization: Bearer");
+});
+
+describe("connection test", () => {
+  const RESULT = { status_code: 401, detail: "bad key", action_count: 3 };
+
+  test("after Add, the page runs the test once and shows the result in a toast", async () => {
+    const toastError = jest.spyOn(toast, "error");
+    const fetchMock = mockFetch({
+      [URL_DETAIL]: makeDetail({ can_manage: true }),
+      [URL_ACTIONS]: NO_ACTIONS,
+      [`POST ${URL_DETAIL}/test`]: { outcome: "failed", ...RESULT },
+      "/api/admin/integrations": [],
+    });
+    open("actions&test=1");
+
+    await waitFor(() =>
+      expect(toastError).toHaveBeenCalledWith(
+        "The test call failed with HTTP 401.",
+        { description: "bad key" }
+      )
+    );
+    expect(window.location.search).toBe("?tab=actions");
+    expect(
+      fetchMock.mock.calls.filter(([input]) => String(input).endsWith("/test"))
+    ).toHaveLength(1);
+  });
+
+  test("a test that ends after the actions loaded loads them again", async () => {
+    let actionsRead: () => void = () => {};
+    const actionsLoaded = new Promise<void>((resolve) => {
+      actionsRead = resolve;
+    });
+    let reads = 0;
+    mockFetch({
+      [URL_DETAIL]: makeDetail({ can_manage: true }),
+      [URL_ACTIONS]: () => {
+        reads += 1;
+        actionsRead();
+        return reads === 1
+          ? NO_ACTIONS
+          : { default_policy: null, actions: [makeAction()] };
+      },
+      // The MCP test loads the tools after the tab read none.
+      [`POST ${URL_DETAIL}/test`]: async () => {
+        await actionsLoaded;
+        return { outcome: "passed", ...RESULT };
+      },
+      "/api/admin/integrations": [],
+    });
+    open("actions&test=1");
+
+    expect(
+      await (await inPanel()).findByText(makeAction().display_name)
+    ).toBeInTheDocument();
+  });
+
+  test("Test on a safe action calls only that action", async () => {
+    const toastSuccess = jest.spyOn(toast, "success");
+    mockFetch({
+      [URL_DETAIL]: makeDetail({ can_manage: true }),
+      [URL_ACTIONS]: {
+        default_policy: null,
+        actions: [
+          makeAction({ can_test: true }),
+          makeAction({
+            id: 2,
+            key: "get",
+            display_name: "Get",
+            can_test: false,
+          }),
+        ],
+      },
+      [`POST ${URL_DETAIL}/test?action_id=1`]: {
+        outcome: "passed",
+        ...RESULT,
+      },
+      "/api/admin/integrations": [],
+    });
+    const u = user();
+    open("actions");
+    const view = await inPanel();
+
+    await u.click(
+      await view.findByRole("button", { name: detailCopy.testRun })
+    );
+    // One action passed: the message does not count the other actions.
+    await waitFor(() =>
+      expect(toastSuccess).toHaveBeenCalledWith(detailCopy.testActionPassed)
+    );
+  });
 });
