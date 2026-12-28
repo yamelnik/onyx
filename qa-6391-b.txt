@@ -1,0 +1,1 @@
+Invalidate the password reset token once it is used
